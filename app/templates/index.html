@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack SMS | Student Management & Attendance Dashboard</title>
+
+    <!-- Google Font: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom Blue & White Theme -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark sms-navbar sticky-top shadow-sm">
+        <div class="container-xl">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+                <span class="brand-icon d-inline-flex align-items-center justify-content-center rounded-3">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </span>
+                <div class="lh-1">
+                    <span class="fw-bold d-block fs-5">EduTrack SMS</span>
+                    <small class="brand-subtitle">Academic &amp; Attendance Portal</small>
+                </div>
+            </a>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-1">
+                    <li class="nav-item">
+                        <a class="nav-link active fw-medium" href="#dashboardSection">
+                            <i class="bi bi-grid-1x2-fill me-1"></i>Overview
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium" href="#analyticsSection">
+                            <i class="bi bi-bar-chart-line-fill me-1"></i>Analytics
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium" href="#recordsSection">
+                            <i class="bi bi-people-fill me-1"></i>Directory
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-lg-0">
+                    <span id="healthBadge" class="badge rounded-pill bg-white text-primary px-3 py-2 fw-semibold shadow-sm d-inline-flex align-items-center gap-2">
+                        <span class="status-dot bg-success"></span>Checking DB...
+                    </span>
+                    <button id="openDailyAttendanceBtn" type="button" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-3">
+                        <i class="bi bi-calendar2-check-fill me-1"></i>Take Attendance
+                    </button>
+                    <button id="openNotificationsBtn" type="button" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-3">
+                        <i class="bi bi-bell-fill me-1"></i>SMS Alerts
+                        <span id="alertsBadgeCount" class="badge rounded-pill bg-warning text-dark ms-1">0</span>
+                    </button>
+                    <button id="navExportBtn" type="button" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-3">
+                        <i class="bi bi-download me-1"></i>CSV
+                    </button>
+                    <button id="openAddStudentBtn" type="button" class="btn btn-light text-primary fw-semibold px-3 py-2 rounded-3 shadow-sm">
+                        <i class="bi bi-person-plus-fill me-1"></i>Add Student
+                    </button>
+                    <a href="{{ url_for('main.logout') }}" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-3" title="Signed in as {{ admin_name }}">
+                        <i class="bi bi-box-arrow-right me-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="container-xl py-4">
+        <!-- Hero Banner & Top Performer Spotlight -->
+        <section id="dashboardSection" class="sms-hero rounded-4 p-4 p-lg-5 mb-4 text-white shadow">
+            <div class="hero-orb hero-orb-1"></div>
+            <div class="hero-orb hero-orb-2"></div>
+            <div class="row align-items-center g-4 position-relative">
+                <div class="col-lg-7">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span class="badge hero-pill px-3 py-2 rounded-pill">
+                            <i class="bi bi-gear-wide-connected me-1"></i>Jenkins + Docker CI/CD
+                        </span>
+                        <span id="currentDateBadge" class="badge hero-pill px-3 py-2 rounded-pill">
+                            <i class="bi bi-calendar3 me-1"></i>Academic Portal
+                        </span>
+                    </div>
+                    <h1 class="display-6 fw-bold mb-2">Student Management Dashboard</h1>
+                    <p class="mb-4 text-white-75 fs-6">
+                        Track student profiles, photos, attendance compliance, CGPA analytics, and CSV exports in real time.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button id="heroAddBtn" type="button" class="btn btn-light text-primary fw-semibold px-4 py-2 rounded-3 shadow-sm">
+                            <i class="bi bi-plus-circle-fill me-2"></i>Register New Student
+                        </button>
+                        <button id="heroAttendanceBtn" type="button" class="btn btn-outline-light fw-semibold px-4 py-2 rounded-3">
+                            <i class="bi bi-calendar2-check me-2"></i>Take Attendance
+                        </button>
+                        <button id="heroExportBtn" type="button" class="btn btn-outline-light fw-semibold px-4 py-2 rounded-3">
+                            <i class="bi bi-file-earmark-spreadsheet me-2"></i>Download Report
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="spotlight-card rounded-4 p-3 p-md-4">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-uppercase small fw-bold letter-spacing text-white-75">
+                                <i class="bi bi-trophy-fill text-warning me-1"></i>Top Performer Spotlight
+                            </span>
+                            <span id="spotlightCgpa" class="badge bg-warning text-dark fw-bold px-2 py-1 rounded-pill">-- CGPA</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 mt-2">
+                            <div id="spotlightAvatar" class="spotlight-avatar">--</div>
+                            <div class="min-w-0">
+                                <h2 id="spotlightName" class="h5 fw-bold text-white mb-1 text-truncate">No students yet</h2>
+                                <p id="spotlightMeta" class="small text-white-75 mb-0 text-truncate">Register a student to see academic leader</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary KPI Cards -->
+        <section class="row g-3 mb-4" aria-label="Dashboard Summary">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card sms-stat-card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start justify-content-between">
+                            <div>
+                                <p class="text-muted small fw-semibold text-uppercase mb-1">Total Students</p>
+                                <h2 id="statTotalStudents" class="display-6 fw-bold text-primary mb-1">0</h2>
+                                <span id="statDeptSummary" class="small text-muted">Across 0 departments</span>
+                            </div>
+                            <div class="stat-icon-box bg-primary bg-opacity-10 text-primary">
+                                <i class="bi bi-people-fill"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card sms-stat-card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start justify-content-between mb-2">
+                            <div>
+                                <p class="text-muted small fw-semibold text-uppercase mb-1">Avg Attendance</p>
+                                <h2 id="statAvgAttendance" class="display-6 fw-bold text-primary mb-0">0%</h2>
+                            </div>
+                            <div class="stat-icon-box bg-info bg-opacity-10 text-info">
+                                <i class="bi bi-calendar2-check-fill"></i>
+                            </div>
+                        </div>
+                        <div class="progress sms-progress mb-2" role="progressbar" aria-label="Average attendance progress">
+                            <div id="avgAttendanceBar" class="progress-bar bg-info" style="width: 0%"></div>
+                        </div>
+                        <span id="statLowAttendanceNote" class="small text-muted">All students on track</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card sms-stat-card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start justify-content-between mb-2">
+                            <div>
+                                <p class="text-muted small fw-semibold text-uppercase mb-1">Average CGPA</p>
+                                <h2 id="statAvgCgpa" class="display-6 fw-bold text-primary mb-0">0.00</h2>
+                            </div>
+                            <div class="stat-icon-box bg-primary bg-opacity-10 text-primary">
+                                <i class="bi bi-graph-up-arrow"></i>
+                            </div>
+                        </div>
+                        <div class="progress sms-progress mb-2" role="progressbar" aria-label="Average CGPA progress">
+                            <div id="avgCgpaBar" class="progress-bar bg-primary" style="width: 0%"></div>
+                        </div>
+                        <span id="statTopDept" class="small text-muted">Largest branch: -</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card sms-stat-card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start justify-content-between">
+                            <div>
+                                <p class="text-muted small fw-semibold text-uppercase mb-1">Honors (8.5+)</p>
+                                <h2 id="statHonors" class="display-6 fw-bold text-primary mb-1">0</h2>
+                                <span id="statHonorsPct" class="small text-success fw-medium">0% of total students</span>
+                            </div>
+                            <div class="stat-icon-box bg-success bg-opacity-10 text-success">
+                                <i class="bi bi-award-fill"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analytics Charts Row -->
+        <section id="analyticsSection" class="row g-3 mb-4" aria-label="Academic Analytics">
+            <div class="col-lg-7">
+                <div class="card sms-panel border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <h2 class="h6 fw-bold text-dark mb-0">
+                                <i class="bi bi-bar-chart-fill text-primary me-2"></i>Department Distribution
+                            </h2>
+                            <small class="text-muted">Live student count across engineering branches</small>
+                        </div>
+                        <span id="activeDeptBadge" class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">0 Branches</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="chart-container">
+                            <canvas id="departmentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card sms-panel border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <h2 class="h6 fw-bold text-dark mb-0">
+                                <i class="bi bi-pie-chart-fill text-primary me-2"></i>CGPA Performance Tiers
+                            </h2>
+                            <small class="text-muted">Academic standing breakdown</small>
+                        </div>
+                    </div>
+                    <div class="card-body p-4 d-flex flex-column justify-content-between">
+                        <div class="chart-container chart-container-sm">
+                            <canvas id="cgpaChart"></canvas>
+                        </div>
+                        <div class="row g-2 text-center mt-3 pt-2 border-top">
+                            <div class="col-4">
+                                <div class="tier-pill bg-success bg-opacity-10 text-success rounded-3 p-2">
+                                    <div id="tierDistinction" class="fw-bold fs-5">0</div>
+                                    <small class="d-block">8.5+ Distinction</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="tier-pill bg-primary bg-opacity-10 text-primary rounded-3 p-2">
+                                    <div id="tierFirstClass" class="fw-bold fs-5">0</div>
+                                    <small class="d-block">7.0–8.49 First</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="tier-pill bg-warning bg-opacity-10 text-warning rounded-3 p-2">
+                                    <div id="tierSecondClass" class="fw-bold fs-5">0</div>
+                                    <small class="d-block">&lt; 7.0 Standard</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search, Filter & Student Records Section -->
+        <section id="recordsSection" class="card sms-panel border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white border-bottom py-3 px-4">
+                <div class="row g-3 align-items-center">
+                    <div class="col-xl-3">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h2 class="h5 fw-bold text-dark mb-0">
+                                <i class="bi bi-table text-primary me-2"></i>Student Directory
+                            </h2>
+                            <button type="button" id="lowAttendanceAlertBtn" class="btn btn-sm btn-warning bg-opacity-25 text-dark fw-semibold rounded-pill d-none">
+                                <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+                                <span id="lowAttendanceBadgeText">0 Low</span>
+                            </button>
+                        </div>
+                        <small id="recordsCountLabel" class="text-muted">Showing 0 students</small>
+                    </div>
+
+                    <div class="col-xl-9">
+                        <form id="searchForm" class="row g-2 justify-content-xl-end align-items-center" novalidate>
+                            <div class="col-12 col-md-4 col-xl-3">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white border-end-0 text-primary">
+                                        <i class="bi bi-search"></i>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        id="searchInput"
+                                        class="form-control border-start-0"
+                                        placeholder="Search Name or USN..."
+                                        aria-label="Search students by name or USN"
+                                    >
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-md-2 col-xl-2">
+                                <select id="departmentFilter" class="form-select" aria-label="Filter by department">
+                                    <option value="ALL">All Depts</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept }}">{{ dept }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-6 col-md-2 col-xl-2">
+                                <select id="semesterFilter" class="form-select" aria-label="Filter by semester">
+                                    <option value="ALL">All Sems</option>
+                                    {% for sem in range(1, 9) %}
+                                    <option value="{{ sem }}">Sem {{ sem }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-6 col-md-2 col-xl-2">
+                                <select id="attendanceFilter" class="form-select" aria-label="Filter by attendance">
+                                    <option value="ALL">All Attendance</option>
+                                    <option value="good">Good (75%+)</option>
+                                    <option value="low">Low (&lt; 75%)</option>
+                                </select>
+                            </div>
+
+                            <div class="col-6 col-md-2 col-xl-2">
+                                <select id="sortSelect" class="form-select" aria-label="Sort students">
+                                    <option value="newest">Latest Added</option>
+                                    <option value="name_asc">Name (A–Z)</option>
+                                    <option value="usn_asc">USN (A–Z)</option>
+                                    <option value="cgpa_desc">Highest CGPA</option>
+                                    <option value="attendance_desc">Highest Attendance</option>
+                                    <option value="attendance_asc">Lowest Attendance</option>
+                                    <option value="semester_desc">Highest Sem</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-xl-auto d-flex gap-2 justify-content-end">
+                                <button type="button" id="clearSearchBtn" class="btn btn-outline-secondary" title="Reset filters">
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                </button>
+                                <button type="button" id="tableExportBtn" class="btn btn-outline-primary" title="Export filtered CSV">
+                                    <i class="bi bi-download"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+                <!-- Loading Indicator -->
+                <div id="tableLoading" class="text-center py-5 d-none">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading students...</span>
+                    </div>
+                    <p class="text-muted mt-2 mb-0">Loading student records...</p>
+                </div>
+
+                <!-- Responsive Table -->
+                <div id="tableWrapper" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 sms-table">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Student</th>
+                                <th>USN</th>
+                                <th>Department</th>
+                                <th>Semester</th>
+                                <th>CGPA</th>
+                                <th>Attendance</th>
+                                <th>Phone</th>
+                                <th class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="text-center py-5 px-3 d-none">
+                    <div class="empty-icon mx-auto mb-3 text-primary bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                        <i class="bi bi-inbox fs-2"></i>
+                    </div>
+                    <h3 class="h5 fw-bold text-dark">No Student Records Found</h3>
+                    <p class="text-muted mb-3">Try clearing your filters or register a new student.</p>
+                    <button type="button" id="emptyAddBtn" class="btn btn-primary px-4">
+                        <i class="bi bi-person-plus-fill me-1"></i>Add First Student
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pagination Footer -->
+            <div id="paginationFooter" class="card-footer bg-white border-top px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 d-none">
+                <div class="d-flex align-items-center gap-2 small text-muted">
+                    <span>Rows per page:</span>
+                    <select id="pageSizeSelect" class="form-select form-select-sm w-auto" aria-label="Rows per page">
+                        <option value="5" selected>5</option>
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                    </select>
+                    <span id="pageRangeLabel" class="ms-2"></span>
+                </div>
+                <nav aria-label="Student directory pagination">
+                    <ul id="paginationControls" class="pagination pagination-sm mb-0"></ul>
+                </nav>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-3 mt-4 text-center text-muted small border-top bg-white">
+        <div class="container-xl d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>Automated CI/CD Pipeline for Student Management System</span>
+            <span>Built with Flask, MySQL, Bootstrap 5, Chart.js, Docker &amp; Jenkins</span>
+        </div>
+    </footer>
+
+    <!-- View Student Profile Modal -->
+    <div class="modal fade" id="viewStudentModal" tabindex="-1" aria-labelledby="viewStudentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header sms-modal-header text-white border-0 pb-4">
+                    <h5 class="modal-title fw-bold" id="viewStudentModalLabel">
+                        <i class="bi bi-person-badge-fill me-2"></i>Student Profile
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div id="profileAvatar" class="profile-avatar-lg">ST</div>
+                        <div>
+                            <h3 id="profileName" class="h5 fw-bold text-dark mb-1">Student Name</h3>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <span id="profileUsn" class="usn-badge">USN</span>
+                                <span id="profileTierBadge" class="badge rounded-pill">Tier</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 profile-grid">
+                        <div class="col-6">
+                            <div class="profile-item p-3 rounded-3">
+                                <small class="text-muted d-block">Department</small>
+                                <strong id="profileDept" class="text-dark">-</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="profile-item p-3 rounded-3">
+                                <small class="text-muted d-block">Semester</small>
+                                <strong id="profileSemester" class="text-dark">-</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="profile-item p-3 rounded-3">
+                                <small class="text-muted d-block">CGPA</small>
+                                <strong id="profileCgpa" class="text-primary fs-5">-</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="profile-item p-3 rounded-3">
+                                <small class="text-muted d-block">Attendance</small>
+                                <strong id="profileAttendance" class="fs-5">-</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="profile-item p-3 rounded-3">
+                                <small class="text-muted d-block">Student Phone</small>
+                                <strong id="profilePhone" class="text-dark">-</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="profile-item p-3 rounded-3">
+                                <small class="text-muted d-block">Guardian Phone (Alerts)</small>
+                                <strong id="profileGuardianPhone" class="text-primary">-</strong>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="profile-item p-3 rounded-3">
+                                <small class="text-muted d-block">Email Address</small>
+                                <strong id="profileEmail" class="text-dark text-break small">-</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top">
+                        <div class="small fw-bold text-secondary mb-2">
+                            <i class="bi bi-clock-history text-primary me-1"></i>Recent Daily Attendance Logs
+                        </div>
+                        <div id="profileAttendanceHistory" class="d-flex flex-wrap gap-2 small text-muted">
+                            No daily logs recorded yet.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light px-4 py-3 justify-content-between">
+                    <button type="button" id="profileDeleteBtn" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-trash3 me-1"></i>Delete
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="profileAttendanceBtn" class="btn btn-outline-info btn-sm fw-semibold">
+                            <i class="bi bi-calendar2-check me-1"></i>Attendance
+                        </button>
+                        <button type="button" id="profileEditBtn" class="btn btn-primary btn-sm px-3">
+                            <i class="bi bi-pencil-square me-1"></i>Edit
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guardian SMS Alerts Modal -->
+    <div class="modal fade" id="notificationsModal" tabindex="-1" aria-labelledby="notificationsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header sms-modal-header text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="notificationsModalLabel">
+                        <i class="bi bi-chat-left-text-fill me-2"></i>Guardian Absent SMS Alerts
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="p-3 rounded-3 bg-light border mb-3">
+                        <label for="overridePhoneInput" class="form-label small fw-bold text-dark mb-1">
+                            <i class="bi bi-telephone-plus-fill text-primary me-1"></i>Parent / Demo Alert Number (Optional)
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input
+                                type="tel"
+                                id="overridePhoneInput"
+                                class="form-control"
+                                placeholder="Enter 10-digit parent number (leave empty to use each student's guardian phone)"
+                                maxlength="15"
+                            >
+                            <button type="button" id="saveOverridePhoneBtn" class="btn btn-primary fw-semibold">Save Number</button>
+                            <button type="button" id="clearOverridePhoneBtn" class="btn btn-outline-secondary">Clear</button>
+                        </div>
+                        <small id="overridePhoneStatusText" class="text-muted d-block mt-1">
+                            Currently using each student's individual Parent/Guardian phone.
+                        </small>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <span id="smsProviderBadge" class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill">
+                            SMS Gateway: Checking...
+                        </span>
+                        <button type="button" id="refreshNotificationsBtn" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                        </button>
+                    </div>
+                    <div id="notificationsList" class="list-group list-group-flush border rounded-3 overflow-hidden"></div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4">
+                    <small class="text-muted me-auto">Alerts are sent automatically when a student is marked Absent in Take Attendance.</small>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Attendance Register Modal -->
+    <div class="modal fade" id="dailyAttendanceModal" tabindex="-1" aria-labelledby="dailyAttendanceModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header sms-modal-header text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="dailyAttendanceModalLabel">
+                        <i class="bi bi-calendar2-check-fill me-2"></i>Daily Attendance Register
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="p-3 rounded-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 mb-3">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-6">
+                                <div class="small fw-bold text-primary">
+                                    <i class="bi bi-chat-dots-fill me-1"></i>Absent Alert Receiver Number
+                                </div>
+                                <small id="registerAlertTargetHint" class="text-muted d-block">
+                                    Using each student's Parent Phone (or enter 1 number here)
+                                </small>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="input-group input-group-sm">
+                                    <input
+                                        type="tel"
+                                        id="registerOverridePhoneInput"
+                                        class="form-control"
+                                        placeholder="10-digit parent number"
+                                        maxlength="15"
+                                    >
+                                    <button type="button" id="registerSavePhoneBtn" class="btn btn-primary fw-semibold">Set</button>
+                                    <button type="button" id="registerClearPhoneBtn" class="btn btn-outline-secondary">Clear</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-sm-4">
+                            <label for="registerDate" class="form-label small fw-semibold text-secondary mb-1">Attendance Date</label>
+                            <input type="date" id="registerDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-sm-4">
+                            <label for="registerDept" class="form-label small fw-semibold text-secondary mb-1">Department</label>
+                            <select id="registerDept" class="form-select form-select-sm">
+                                <option value="ALL">All Departments</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept }}">{{ dept }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-4 d-flex gap-2 justify-content-sm-end">
+                            <button type="button" id="markAllPresentBtn" class="btn btn-outline-success btn-sm fw-semibold">
+                                All Present
+                            </button>
+                            <button type="button" id="markAllAbsentBtn" class="btn btn-outline-danger btn-sm fw-semibold">
+                                All Absent
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="registerList" class="list-group list-group-flush border rounded-3 overflow-hidden"></div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4 justify-content-between">
+                    <small id="registerSummaryLabel" class="text-muted">0 students listed</small>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" id="saveDailyRegisterBtn" class="btn btn-primary px-4 fw-semibold">
+                            Save Daily Attendance
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Mark Attendance Modal -->
+    <div class="modal fade" id="attendanceModal" tabindex="-1" aria-labelledby="attendanceModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header sms-modal-header text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="attendanceModalLabel">
+                        <i class="bi bi-calendar2-check-fill me-2"></i>Update Attendance
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="attendanceForm" novalidate>
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="attendanceStudentId">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div>
+                                <div id="attendanceStudentName" class="fw-bold text-dark fs-6">Student Name</div>
+                                <small id="attendanceStudentUsn" class="text-muted">USN</small>
+                            </div>
+                            <span id="attendanceLiveBadge" class="badge fs-6 px-3 py-2 rounded-pill">85.00%</span>
+                        </div>
+
+                        <label for="attendanceSlider" class="form-label fw-semibold">Attendance Percentage (0% – 100%)</label>
+                        <input type="range" class="form-range" id="attendanceSlider" min="0" max="100" step="0.5" value="85">
+
+                        <div class="row g-2 align-items-center mt-2">
+                            <div class="col-5">
+                                <div class="input-group input-group-sm">
+                                    <input type="number" class="form-control" id="attendanceQuickInput" min="0" max="100" step="0.01" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="col-7 d-flex justify-content-end gap-1 flex-wrap">
+                                <button type="button" class="btn btn-outline-secondary btn-sm att-step-btn" data-delta="-5">-5%</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm att-step-btn" data-delta="-1">-1%</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm att-step-btn" data-delta="1">+1%</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm att-step-btn" data-delta="5">+5%</button>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border small text-muted mt-3 mb-0">
+                            <i class="bi bi-info-circle text-primary me-1"></i>
+                            Students below <strong>75%</strong> attendance are flagged as low attendance in the directory.
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="saveAttendanceBtn" class="btn btn-primary px-4 fw-semibold">
+                            Save Attendance
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / Edit Student Modal -->
+    <div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header sms-modal-header text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="studentModalLabel">
+                        <i class="bi bi-person-plus-fill me-2"></i>Add New Student
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <form id="studentForm" novalidate enctype="multipart/form-data">
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="studentId">
+                        <input type="hidden" id="removePhotoFlag" value="false">
+
+                        <div id="formAlert" class="alert alert-danger d-none" role="alert"></div>
+
+                        <!-- Student Photo Upload Strip -->
+                        <div class="photo-upload-box rounded-4 p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div id="photoPreviewWrap" class="photo-preview-circle">
+                                    <i class="bi bi-person-fill fs-2 text-primary"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold text-dark">Student Profile Photo</div>
+                                    <small class="text-muted d-block">Optional • PNG, JPG, WEBP, GIF (max 2 MB)</small>
+                                    <div id="photoError" class="text-danger small mt-1 d-none"></div>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <label for="photoInput" class="btn btn-outline-primary btn-sm fw-semibold mb-0">
+                                    <i class="bi bi-camera-fill me-1"></i>Choose Photo
+                                </label>
+                                <input type="file" id="photoInput" name="photo" accept="image/png,image/jpeg,image/webp,image/gif" class="d-none">
+                                <button type="button" id="removePhotoBtn" class="btn btn-outline-danger btn-sm d-none">
+                                    <i class="bi bi-x-lg me-1"></i>Remove
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="usn" class="form-label fw-semibold">
+                                    USN <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    class="form-control text-uppercase"
+                                    id="usn"
+                                    name="usn"
+                                    placeholder="e.g., 1MS22CS001"
+                                    maxlength="20"
+                                    required
+                                >
+                                <div class="invalid-feedback" id="usnError"></div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="full_name" class="form-label fw-semibold">
+                                    Full Name <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="full_name"
+                                    name="full_name"
+                                    placeholder="e.g., Aarav Sharma"
+                                    maxlength="100"
+                                    required
+                                >
+                                <div class="invalid-feedback" id="full_nameError"></div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="email" class="form-label fw-semibold">
+                                    Email Address <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="email"
+                                    class="form-control"
+                                    id="email"
+                                    name="email"
+                                    placeholder="e.g., aarav@college.edu"
+                                    maxlength="120"
+                                    required
+                                >
+                                <div class="invalid-feedback" id="emailError"></div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="phone" class="form-label fw-semibold">
+                                    Student Phone <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="tel"
+                                    class="form-control"
+                                    id="phone"
+                                    name="phone"
+                                    placeholder="10 digits"
+                                    maxlength="15"
+                                    required
+                                >
+                                <div class="invalid-feedback" id="phoneError"></div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="guardian_phone" class="form-label fw-semibold">
+                                    Parent / Guardian Phone <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="tel"
+                                    class="form-control"
+                                    id="guardian_phone"
+                                    name="guardian_phone"
+                                    placeholder="10 digits (for absent SMS)"
+                                    maxlength="15"
+                                    required
+                                >
+                                <div class="invalid-feedback" id="guardian_phoneError"></div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="department" class="form-label fw-semibold">
+                                    Department <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="department" name="department" required>
+                                    <option value="">Select</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept }}">{{ dept }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="invalid-feedback" id="departmentError"></div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="semester" class="form-label fw-semibold">
+                                    Semester <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="semester" name="semester" required>
+                                    <option value="">Select</option>
+                                    {% for sem in range(1, 9) %}
+                                    <option value="{{ sem }}">Sem {{ sem }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="invalid-feedback" id="semesterError"></div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="cgpa" class="form-label fw-semibold d-flex justify-content-between align-items-center">
+                                    <span>CGPA <span class="text-danger">*</span></span>
+                                    <span id="cgpaTierPreview" class="badge bg-light text-secondary"></span>
+                                </label>
+                                <input
+                                    type="number"
+                                    class="form-control"
+                                    id="cgpa"
+                                    name="cgpa"
+                                    placeholder="0.00-10.00"
+                                    step="0.01"
+                                    min="0"
+                                    max="10"
+                                    required
+                                >
+                                <div class="invalid-feedback" id="cgpaError"></div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="attendance" class="form-label fw-semibold">
+                                    Attendance % <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    class="form-control"
+                                    id="attendance"
+                                    name="attendance"
+                                    placeholder="e.g., 88.5"
+                                    value="85"
+                                    step="0.01"
+                                    min="0"
+                                    max="100"
+                                    required
+                                >
+                                <div class="invalid-feedback" id="attendanceError"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="saveStudentBtn" class="btn btn-primary px-4 fw-semibold">
+                            <span class="spinner-border spinner-border-sm me-1 d-none" id="saveSpinner"></span>
+                            <span id="saveStudentBtnLabel">Save Student</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-danger text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="deleteModalLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Deletion
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="mb-1">Are you sure you want to delete this student record?</p>
+                    <p class="fw-bold text-dark mb-0" id="deleteStudentSummary"></p>
+                    <small class="text-muted">This action cannot be undone.</small>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="confirmDeleteBtn" class="btn btn-danger px-4 fw-semibold">
+                        Delete Record
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+    <!-- Bootstrap 5.3 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js for Live Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
